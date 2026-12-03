@@ -1,0 +1,83 @@
+# Öğrenci Ödev Takip Sistemi
+
+YZM6443 – Modern Yazılım Mühendisliği: Bulut ve DevOps dönem projesi.
+
+Öğrencilerin ödevlerini, teslim tarihlerini ve ilerleme durumlarını tek yerden takip edebildiği bir web uygulaması.
+Python, Flask ve SQLite ile geliştirildi; Docker ile konteynerleştirildi, GitHub Actions ile test edilip bulut ortamına dağıtıldı.
+
+## Temel fonksiyonlar
+
+| # | Fonksiyon | Açıklama |
+|---|---|---|
+| F1 | Ödev ekleme, düzenleme, silme | Ders, başlık, açıklama, teslim tarihi ve öncelik ile ödev kaydı |
+| F2 | Listeleme, filtreleme, arama | Derse, duruma, önceliğe göre filtreleme ve metin arama |
+| F3 | Durum takibi | Yapılacak → Devam ediyor → Teslim edildi |
+| F4 | Teslim tarihi uyarısı | Geciken ve 3 gün içinde teslimi olan ödevlerin vurgulanması |
+| F5 | İstatistik paneli | Toplam / tamamlanan / geciken sayıları, ders bazında ilerleme yüzdesi |
+
+## Fonksiyonel gereksinimler
+
+- FR1: Kullanıcı başlık, ders ve teslim tarihi girerek ödev ekleyebilmeli; bu alanlar boşsa kayıt reddedilmeli.
+- FR2: Kullanıcı ödevleri düzenleyebilmeli ve silebilmeli.
+- FR3: Ödevler teslim tarihine göre sıralı listelenmeli; ders, durum ve önceliğe göre filtrelenebilmeli.
+- FR4: Kullanıcı başlık ve açıklamada arama yapabilmeli.
+- FR5: Ödev durumu üç değerden biri olmalı ve tek adımda değiştirilebilmeli.
+- FR6: Teslim tarihi geçmiş ödevler "gecikti", 3 gün içinde olanlar "yaklaşıyor" olarak gösterilmeli; teslim edilmiş ödevler uyarı vermemeli.
+- FR7: İstatistik sayfası durum sayılarını ve ders bazında tamamlanma yüzdesini göstermeli.
+- FR8: Tüm fonksiyonlar REST API ile de kullanılabilmeli.
+
+## Kurulum ve çalıştırma
+
+### Yerel (Python)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+python wsgi.py
+```
+
+Uygulama: http://localhost:5000
+
+### Docker
+
+```bash
+docker build -t odev-takip .
+docker run -p 8000:8000 odev-takip
+```
+
+Uygulama: http://localhost:8000
+
+### Testler
+
+```bash
+pytest -v
+```
+
+## REST API
+
+| Metot | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/odevler?ders=&durum=&oncelik=&arama=` | Ödevleri listele / filtrele |
+| POST | `/api/odevler` | Ödev ekle |
+| GET | `/api/odevler/<id>` | Tek ödev |
+| PUT | `/api/odevler/<id>` | Ödevi güncelle |
+| PATCH | `/api/odevler/<id>/durum` | Durumu değiştir |
+| DELETE | `/api/odevler/<id>` | Ödevi sil |
+| GET | `/api/uyarilar` | Geciken / yaklaşan ödevler |
+| GET | `/api/istatistik` | İstatistikler |
+| GET | `/health` | Sağlık kontrolü (monitoring) |
+
+## DevOps
+
+- **Git:** Her özellik ayrı branch'te geliştirilip Pull Request ile `main`'e birleştirilir.
+- **CI/CD:** `.github/workflows/ci.yml` → testler → Docker imajı + `/health` kontrolü → Render'a deploy.
+- **Monitoring & Logging:** Her istek metot, yol, durum kodu ve süresiyle loglanır; `/health` uç noktası bulut platformunun sağlık kontrolünde kullanılır.
+
+## Bağlantılar
+
+- Git Repository: _eklenecek_
+- Kanban Board: _eklenecek_
+- Cloud Application: _eklenecek_
+
+Mimari ve veri modeli: [docs/architecture.md](docs/architecture.md)
