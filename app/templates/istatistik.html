@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}İstatistik - Ödev Takip{% endblock %}
+{% block content %}
+<h1>İstatistik</h1>
+<div class="kutular">
+  <div class="kutu"><span>{{ ist.toplam }}</span>Toplam</div>
+  <div class="kutu"><span>{{ ist.yapilacak }}</span>Yapılacak</div>
+  <div class="kutu"><span>{{ ist.devam_eden }}</span>Devam ediyor</div>
+  <div class="kutu"><span>{{ ist.tamamlanan }}</span>Teslim edildi</div>
+  <div class="kutu kirmizi"><span>{{ ist.geciken }}</span>Geciken</div>
+</div>
+
+<h2>Ders bazında ilerleme</h2>
+{% for ad, d in ist.dersler.items() %}
+  <div class="ilerleme">
+    <div class="ilerleme-baslik">{{ ad }} <small>{{ d.tamamlanan }}/{{ d.toplam }} (%{{ d.yuzde }})</small></div>
+    <div class="bar"><div style="width: {{ d.yuzde }}%"></div></div>
+  </div>
+{% else %}
+  <p class="bos">Henüz ödev yok.</p>
+{% endfor %}
+{% endblock %}

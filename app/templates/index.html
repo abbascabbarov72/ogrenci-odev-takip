@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if uyarilar.gecikti or uyarilar.yaklasiyor %}
+<section class="uyarilar">
+  {% if uyarilar.gecikti %}
+    <div class="uyari gecikti">⛔ {{ uyarilar.gecikti|length }} ödevin teslim tarihi geçti.</div>
+  {% endif %}
+  {% if uyarilar.yaklasiyor %}
+    <div class="uyari yaklasiyor">⏰ {{ uyarilar.yaklasiyor|length }} ödevin teslimine 3 gün veya daha az kaldı.</div>
+  {% endif %}
+</section>
+{% endif %}
+
+<form class="filtre" method="get">
+  <input name="arama" placeholder="Başlık veya açıklamada ara" value="{{ filtre.arama or '' }}">
+  <select name="ders">
+    <option value="">Tüm dersler</option>
+    {% for d in dersler %}<option {% if filtre.ders == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+  </select>
+  <select name="durum">
+    <option value="">Tüm durumlar</option>
+    {% for d in durumlar %}<option {% if filtre.durum == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+  </select>
+  <select name="oncelik">
+    <option value="">Tüm öncelikler</option>
+    {% for o in oncelikler %}<option {% if filtre.oncelik == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filtrele</button>
+  <a href="{{ url_for('web.index') }}">Temizle</a>
+</form>
+
+{% if odevler %}
+<table>
+  <thead>
+    <tr><th>Başlık</th><th>Ders</th><th>Teslim</th><th>Öncelik</th><th>Durum</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for o in odevler %}
+    <tr class="{{ o.uyari or '' }}">
+      <td><strong>{{ o.baslik }}</strong>{% if o.aciklama %}<br><small>{{ o.aciklama }}</small>{% endif %}</td>
+      <td>{{ o.ders }}</td>
+      <td>{{ o.teslim_tarihi }}</td>
+      <td><span class="etiket oncelik-{{ o.oncelik|lower }}">{{ o.oncelik }}</span></td>
+      <td>
+        <form method="post" action="{{ url_for('web.durum', odev_id=o.id) }}">
+          <select name="durum" onchange="this.form.submit()">
+            {% for d in durumlar %}<option {% if o.durum == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+          </select>
+        </form>
+      </td>
+      <td class="islemler">
+        <a href="{{ url_for('web.duzenle', odev_id=o.id) }}">Düzenle</a>
+        <form method="post" action="{{ url_for('web.sil', odev_id=o.id) }}"
+              onsubmit="return confirm('Bu ödev silinsin mi?')">
+          <button class="link-btn">Sil</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="bos">Gösterilecek ödev yok. <a href="{{ url_for('web.yeni') }}">İlk ödevini ekle</a>.</p>
+{% endif %}
+
+{% endblock %}

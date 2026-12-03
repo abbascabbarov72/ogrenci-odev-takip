@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Ödev Takip{% endblock %}
+{% block content %}
+<h1>{{ baslik }}</h1>
+<form class="kart" method="post">
+  <label>Başlık <input name="baslik" required value="{{ odev.baslik or '' }}"></label>
+  <label>Ders <input name="ders" required value="{{ odev.ders or '' }}" placeholder="ör. Bulut ve DevOps"></label>
+  <label>Açıklama <textarea name="aciklama" rows="3">{{ odev.aciklama or '' }}</textarea></label>
+  <label>Teslim tarihi <input type="date" name="teslim_tarihi" required value="{{ odev.teslim_tarihi or '' }}"></label>
+  <label>Öncelik
+    <select name="oncelik">
+      {% for o in oncelikler %}<option {% if (odev.oncelik or 'Orta') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Durum
+    <select name="durum">
+      {% for d in durumlar %}<option {% if (odev.durum or 'Yapılacak') == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="butonlar">
+    <button type="submit">Kaydet</button>
+    <a href="{{ url_for('web.index') }}">İptal</a>
+  </div>
+</form>
+{% endblock %}
