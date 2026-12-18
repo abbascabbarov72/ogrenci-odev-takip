@@ -1,0 +1,17 @@
+# Render Blueprint - Infrastructure as Code tanımı
+services:
+  - type: web
+    name: ogrenci-odev-takip
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    # CD: main'e gelen her commit, GitHub Actions testleri geçince otomatik dağıtılır
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: LOG_LEVEL
+        value: INFO
+      - key: SECRET_KEY
+        generateValue: true
