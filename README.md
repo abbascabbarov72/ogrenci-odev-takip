@@ -66,18 +66,25 @@ pytest -v
 | DELETE | `/api/odevler/<id>` | Ödevi sil |
 | GET | `/api/uyarilar` | Geciken / yaklaşan ödevler |
 | GET | `/api/istatistik` | İstatistikler |
-| GET | `/health` | Sağlık kontrolü (monitoring) |
+| GET | `/health` | Sağlık kontrolü (veritabanı + çalışan sürüm) |
+| GET | `/metrics` | İzleme: uptime, istek/hata sayıları, ortalama yanıt süresi |
 
 ## DevOps
 
 - **Git:** Her özellik ayrı branch'te geliştirilip Pull Request ile `main`'e birleştirilir.
-- **CI/CD:** `.github/workflows/ci.yml` → testler → Docker imajı + `/health` kontrolü → Render'a deploy.
-- **Monitoring & Logging:** Her istek metot, yol, durum kodu ve süresiyle loglanır; `/health` uç noktası bulut platformunun sağlık kontrolünde kullanılır.
+- **CI/CD:** `.github/workflows/ci.yml` → testler (pytest, 10 test) → Docker imajı + `/health` kontrolü → Render'a deploy.
+- **Cloud (PaaS):** Render Web Service, Docker runtime, Frankfurt bölgesi, ücretsiz plan. Yapılandırma `render.yaml` dosyasında (Infrastructure as Code).
+- **Monitoring & Logging:** Her istek metot, yol, durum kodu ve süresiyle loglanır (4xx/5xx → WARNING). `/health` Render'ın sağlık kontrolünde kullanılır, `/metrics` uygulama metriklerini verir; loglar Render **Logs** panelinden izlenir.
 
 ## Bağlantılar
 
-- Git Repository: _eklenecek_
-- Kanban Board: _eklenecek_
-- Cloud Application: _eklenecek_
+- **Cloud Application (Render):** https://ogrenci-odev-takip.onrender.com
+  - Sağlık kontrolü: https://ogrenci-odev-takip.onrender.com/health
+  - İzleme metrikleri: https://ogrenci-odev-takip.onrender.com/metrics
+- **Git Repository:** https://github.com/abbascabbarov72/ogrenci-odev-takip
+- **Kanban Board:** https://github.com/users/abbascabbarov72/projects/1
+- **CI/CD Pipeline:** https://github.com/abbascabbarov72/ogrenci-odev-takip/actions
+
+> Not: Render ücretsiz planda uygulama 15 dakika boyunca istek almazsa uyku moduna geçer; ilk açılış 30–50 saniye sürebilir. Ücretsiz planda kalıcı disk olmadığı için SQLite verileri yeniden dağıtımda sıfırlanır.
 
 Mimari ve veri modeli: [docs/architecture.md](docs/architecture.md)
