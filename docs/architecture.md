@@ -50,6 +50,8 @@ Web arayüzü ve API aynı `services.py` fonksiyonlarını kullanır; böylece i
 GitHub push ─▶ GitHub Actions ─▶ pytest ─▶ docker build + /health ─▶ Render deploy hook
                                                                          │
                                                          Render: Docker konteyneri (gunicorn)
-                                                         Health check: /health
+                                                         Health check: /health   Metrikler: /metrics
                                                          Loglar: Render Logs paneli
 ```
+
+Canlı ortam: https://ogrenci-odev-takip.onrender.com (Render, Docker, Frankfurt, ücretsiz plan). Servis tanımı `render.yaml` dosyasındadır.
