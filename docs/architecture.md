@@ -12,7 +12,7 @@ Uygulama üç katmandan oluşur:
 
 | Katman | Dosya | Görevi |
 |---|---|---|
-| Sunum | `app/routes.py`, `app/templates/` | HTML sayfaları (liste, form, istatistik) |
+| Sunum | `app/routes.py`, `app/templates/` | HTML sayfaları (ödevler, öğrenciler, formlar, istatistik) |
 | API | `app/api.py` | JSON REST uç noktaları |
 | İş kuralları | `app/services.py` | Doğrulama, filtreleme, uyarı ve istatistik hesapları |
 | Veri | `app/db.py` | SQLite bağlantısı ve şema |
@@ -24,21 +24,23 @@ Web arayüzü ve API aynı `services.py` fonksiyonlarını kullanır; böylece i
 ## Veri modeli
 
 ```
-┌──────────────┐        ┌─────────────────────────────┐
-│ ders         │ 1    * │ odev                        │
-├──────────────┤────────├─────────────────────────────┤
-│ id (PK)      │        │ id (PK)                     │
-│ ad (UNIQUE)  │        │ ders_id (FK → ders.id)      │
-└──────────────┘        │ baslik                      │
-                        │ aciklama                    │
-                        │ teslim_tarihi (YYYY-AA-GG)  │
-                        │ oncelik  Düşük|Orta|Yüksek  │
-                        │ durum    Yapılacak|Devam    │
-                        │          ediyor|Teslim edildi│
-                        │ olusturma                   │
-                        └─────────────────────────────┘
+┌──────────────┐        ┌───────────────────────────────────┐
+│ ogrenci      │ 1    * │ odev                              │
+├──────────────┤────────├───────────────────────────────────┤
+│ id (PK)      │        │ id (PK)                           │
+│ ad           │        │ ogrenci_id (FK → ogrenci.id)      │
+│ no (UNIQUE)  │        │ ders_id (FK → ders.id)            │
+└──────────────┘        │ baslik                            │
+                        │ aciklama                          │
+┌──────────────┐        │ teslim_tarihi (YYYY-AA-GG)        │
+│ ders         │ 1    * │ oncelik: Düşük, Orta, Yüksek      │
+├──────────────┤────────│ durum: Yapılacak, Devam ediyor,   │
+│ id (PK)      │        │        Teslim edildi              │
+│ ad (UNIQUE)  │        │ olusturma                         │
+└──────────────┘        └───────────────────────────────────┘
 ```
 
+- Bir öğrencinin birden çok ödevi olabilir; öğrenci silinince ödevleri de silinir (`ON DELETE CASCADE`).
 - Bir dersin birden çok ödevi olabilir.
 - Ders, ödev eklenirken adıyla otomatik oluşturulur.
 - `oncelik` ve `durum` alanları veritabanında `CHECK` kısıtıyla korunur.

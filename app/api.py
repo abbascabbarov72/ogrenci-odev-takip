@@ -12,7 +12,7 @@ def _hata(mesaj, kod):
 
 @bp.get("/odevler")
 def listele():
-    filtre = {k: request.args.get(k) or None for k in ("ders", "durum", "oncelik", "arama")}
+    filtre = {k: request.args.get(k) or None for k in ("ders", "durum", "oncelik", "arama", "ogrenci")}
     return jsonify(s.odevleri_listele(**filtre))
 
 
@@ -53,6 +53,33 @@ def sil(odev_id):
     return ("", 204) if s.odev_sil(odev_id) else _hata("Ödev bulunamadı.", 404)
 
 
+@bp.get("/ogrenciler")
+def ogrenciler():
+    return jsonify(s.ogrencileri_listele())
+
+
+@bp.post("/ogrenciler")
+def ogrenci_ekle():
+    try:
+        return jsonify(s.ogrenci_ekle(request.get_json(silent=True) or {})), 201
+    except s.DogrulamaHatasi as e:
+        return _hata(str(e), 400)
+
+
+@bp.put("/ogrenciler/<int:ogrenci_id>")
+def ogrenci_guncelle(ogrenci_id):
+    try:
+        ogrenci = s.ogrenci_guncelle(ogrenci_id, request.get_json(silent=True) or {})
+    except s.DogrulamaHatasi as e:
+        return _hata(str(e), 400)
+    return jsonify(ogrenci) if ogrenci else _hata("Öğrenci bulunamadı.", 404)
+
+
+@bp.delete("/ogrenciler/<int:ogrenci_id>")
+def ogrenci_sil(ogrenci_id):
+    return ("", 204) if s.ogrenci_sil(ogrenci_id) else _hata("Öğrenci bulunamadı.", 404)
+
+
 @bp.get("/uyarilar")
 def uyarilar():
     return jsonify(s.uyarilar())
@@ -60,4 +87,4 @@ def uyarilar():
 
 @bp.get("/istatistik")
 def istatistik():
-    return jsonify(s.istatistikler())
+    return jsonify({**s.istatistikler(), "ogrenciler": s.ogrencileri_listele()})

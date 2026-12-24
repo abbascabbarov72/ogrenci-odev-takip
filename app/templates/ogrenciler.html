@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Öğrenciler - Ödev Takip{% endblock %}
+{% block content %}
+<section class="ozet">
+  <div>
+    <h1>{% if ogrenciler %}{{ ogrenciler|length }} öğrenci{% else %}Öğrenciler{% endif %}</h1>
+    <p>Ödevlerini görmek için bir öğrenci seç.</p>
+  </div>
+  <a class="btn vurgu" href="{{ url_for('web.ogrenci_yeni') }}">Öğrenci ekle</a>
+</section>
+{% if ogrenciler %}
+<section class="grup">
+  <ul>
+  {% for g in ogrenciler %}
+    <li class="ogrenci">
+      <div class="bilgi">
+        <h2><a href="{{ url_for('web.ogrenci_detay', ogrenci_id=g.id) }}">{{ g.ad }}</a></h2>
+        <p>No {{ g.no }}</p>
+      </div>
+      <div class="ogrenci-durum">
+        {% if g.toplam %}
+        <div class="bar"><div style="width: {{ g.yuzde }}%"></div></div>
+        <p>{{ g.toplam }} ödevden {{ g.tamamlanan }} teslim{% if g.geciken %}, <b>{{ g.geciken }} gecikmiş</b>{% endif %}</p>
+        {% else %}<p>Ödevi yok</p>{% endif %}
+      </div>
+      <div class="islemler">
+        <a href="{{ url_for('web.ogrenci_duzenle', ogrenci_id=g.id) }}" aria-label="{{ g.ad }} bilgilerini düzenle">Düzenle</a>
+        <form method="post" action="{{ url_for('web.ogrenci_sil', ogrenci_id=g.id) }}" onsubmit="return confirm('Öğrenci ve {{ g.toplam }} ödevi silinsin mi?')">
+          <button aria-label="{{ g.ad }} öğrencisini sil">Sil</button>
+        </form>
+      </div>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="bos"><p>Henüz öğrenci yok.</p><a class="btn" href="{{ url_for('web.ogrenci_yeni') }}">İlk öğrenciyi ekle</a></div>
+{% endif %}
+{% endblock %}

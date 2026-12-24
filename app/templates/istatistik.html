@@ -1,22 +1,55 @@
 {% extends "base.html" %}
 {% block title %}İstatistik - Ödev Takip{% endblock %}
 {% block content %}
-<h1>İstatistik</h1>
-<div class="kutular">
-  <div class="kutu"><span>{{ ist.toplam }}</span>Toplam</div>
-  <div class="kutu"><span>{{ ist.yapilacak }}</span>Yapılacak</div>
-  <div class="kutu"><span>{{ ist.devam_eden }}</span>Devam ediyor</div>
-  <div class="kutu"><span>{{ ist.tamamlanan }}</span>Teslim edildi</div>
-  <div class="kutu kirmizi"><span>{{ ist.geciken }}</span>Geciken</div>
-</div>
-
-<h2>Ders bazında ilerleme</h2>
-{% for ad, d in ist.dersler.items() %}
-  <div class="ilerleme">
-    <div class="ilerleme-baslik">{{ ad }} <small>{{ d.tamamlanan }}/{{ d.toplam }} (%{{ d.yuzde }})</small></div>
-    <div class="bar"><div style="width: {{ d.yuzde }}%"></div></div>
+{% set yuzde = (100 * ist.tamamlanan / ist.toplam)|round|int if ist.toplam else 0 %}
+<section class="ozet">
+  <div>
+    <h1>%{{ yuzde }} tamamlandı</h1>
+    <p>{{ ist.toplam }} ödevden {{ ist.tamamlanan }} tanesi teslim edildi.</p>
   </div>
+  <dl class="sayilar">
+    <div><dt>Toplam</dt><dd>{{ ist.toplam }}</dd></div>
+    <div><dt>Yapılacak</dt><dd>{{ ist.yapilacak }}</dd></div>
+    <div><dt>Devam ediyor</dt><dd>{{ ist.devam_eden }}</dd></div>
+    <div class="{{ 'gec' if ist.geciken }}"><dt>Geciken</dt><dd>{{ ist.geciken }}</dd></div>
+  </dl>
+</section>
+
+{% if ist.toplam %}
+<section class="panel">
+  <h2>Durum dağılımı</h2>
+  <div class="dagilim" role="img" aria-label="Teslim edildi {{ ist.tamamlanan }}, devam ediyor {{ ist.devam_eden }}, yapılacak {{ ist.yapilacak }}">
+    {% if ist.tamamlanan %}<i class="d-bitti" style="flex:{{ ist.tamamlanan }}"></i>{% endif %}
+    {% if ist.devam_eden %}<i class="d-devam" style="flex:{{ ist.devam_eden }}"></i>{% endif %}
+    {% if ist.yapilacak %}<i class="d-yapilacak" style="flex:{{ ist.yapilacak }}"></i>{% endif %}
+  </div>
+  <ul class="lejant">
+    <li><i class="d-bitti"></i>Teslim edildi <b>{{ ist.tamamlanan }}</b></li>
+    <li><i class="d-devam"></i>Devam ediyor <b>{{ ist.devam_eden }}</b></li>
+    <li><i class="d-yapilacak"></i>Yapılacak <b>{{ ist.yapilacak }}</b></li>
+  </ul>
+</section>
+<section class="panel">
+  <h2>Öğrenci bazında ilerleme</h2>
+  {% for g in ogrenciler if g.toplam %}
+  <div class="ilerleme">
+    <a href="{{ url_for('web.ogrenci_detay', ogrenci_id=g.id) }}">{{ g.ad }}</a>
+    <div class="bar"><div style="width: {{ g.yuzde }}%"></div></div>
+    <span class="oran">{{ g.tamamlanan }}/{{ g.toplam }}, %{{ g.yuzde }}</span>
+  </div>
+  {% endfor %}
+</section>
+<section class="panel">
+  <h2>Ders bazında ilerleme</h2>
+  {% for ad, d in ist.dersler.items() %}
+  <div class="ilerleme">
+    <span>{{ ad }}</span>
+    <div class="bar"><div style="width: {{ d.yuzde }}%"></div></div>
+    <span class="oran">{{ d.tamamlanan }}/{{ d.toplam }}, %{{ d.yuzde }}</span>
+  </div>
+  {% endfor %}
+</section>
 {% else %}
-  <p class="bos">Henüz ödev yok.</p>
-{% endfor %}
+<div class="bos"><p>Henüz ödev yok.</p><a class="btn" href="{{ url_for('web.yeni') }}">İlk ödevi ekle</a></div>
+{% endif %}
 {% endblock %}
