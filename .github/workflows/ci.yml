@@ -52,6 +52,44 @@ jobs:
           docker logs odev
           exit 1
 
+  kubernetes:
+    name: Kubernetes
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Geçici küme oluştur ve imajı yükle
+        run: |
+          docker build -t odev-takip:local .
+          kind create cluster --wait 90s
+          kind load docker-image odev-takip:local
+      - name: Uygulamayı kur
+        run: |
+          kubectl create secret generic odev-takip --from-literal=secret-key="$(openssl rand -hex 32)"
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/odev-takip --timeout=120s
+          kubectl get pods,services,pvc
+      - name: /health kontrol et
+        run: |
+          kubectl port-forward service/odev-takip 8080:80 &
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - name: Pod silinince yenisi açılıyor ve veri kalıyor mu?
+        run: |
+          kubectl exec deploy/odev-takip -- python -c "import sqlite3; d=sqlite3.connect('/data/odevler.sqlite'); d.execute(\"INSERT INTO ders (ad) VALUES ('Kubernetes testi')\"); d.commit()"
+          eski=$(kubectl get pod -l app=odev-takip -o name)
+          kubectl delete "$eski"
+          kubectl rollout status deployment/odev-takip --timeout=120s
+          yeni=$(kubectl get pod -l app=odev-takip -o name)
+          echo "Eski: $eski"
+          echo "Yeni: $yeni"
+          test "$eski" != "$yeni"
+          kubectl exec "$yeni" -- python -c "import sqlite3; n=sqlite3.connect('/data/odevler.sqlite').execute(\"SELECT COUNT(*) FROM ders WHERE ad='Kubernetes testi'\").fetchone()[0]; assert n == 1; print('Veri korunmuş')"
+      - name: Hata ayıklama bilgisi
+        if: failure()
+        run: |
+          kubectl describe pods
+          kubectl logs deploy/odev-takip --tail=50
+
   deploy:
     name: Render'a dağıt
     needs: docker

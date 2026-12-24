@@ -1,0 +1,67 @@
+# SQLite tek dosyaya yazdığı için uygulama tek kopya (replica) çalışır.
+# Birden çok kopya için PostgreSQL gibi ortak bir veritabanına geçmek gerekir.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: odev-takip
+  labels:
+    app: odev-takip
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: odev-takip
+  template:
+    metadata:
+      labels:
+        app: odev-takip
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: web
+          image: odev-takip:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: odev-takip
+                  key: secret-key
+          # Hazır olmadan trafik verilmez.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          # Yanıt vermeyen konteyner yeniden başlatılır.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: veri
+              mountPath: /data
+      volumes:
+        - name: veri
+          persistentVolumeClaim:
+            claimName: odev-takip-veri
