@@ -1,0 +1,10 @@
+# Veritabanı dosyası pod silinse de bu diskte kalır.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: odev-takip-veri
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 100Mi
