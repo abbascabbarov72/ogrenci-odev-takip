@@ -14,8 +14,14 @@ def client(app):
 
 
 @pytest.fixture
-def ornek_odev():
+def ogrenci(client):
+    return client.post("/api/ogrenciler", json={"ad": "Deneme Öğrenci", "no": "1001"}).get_json()
+
+
+@pytest.fixture
+def ornek_odev(ogrenci):
     return {
+        "ogrenci_id": ogrenci["id"],
         "baslik": "Docker raporu",
         "ders": "Bulut ve DevOps",
         "aciklama": "Dockerfile açıklaması",

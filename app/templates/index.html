@@ -1,67 +1,92 @@
 {% extends "base.html" %}
 {% block content %}
-
-{% if uyarilar.gecikti or uyarilar.yaklasiyor %}
-<section class="uyarilar">
-  {% if uyarilar.gecikti %}
-    <div class="uyari gecikti">⛔ {{ uyarilar.gecikti|length }} ödevin teslim tarihi geçti.</div>
-  {% endif %}
-  {% if uyarilar.yaklasiyor %}
-    <div class="uyari yaklasiyor">⏰ {{ uyarilar.yaklasiyor|length }} ödevin teslimine 3 gün veya daha az kaldı.</div>
+{% set kalan = ist.toplam - ist.tamamlanan %}
+<section class="ozet">
+  <div>
+    {% if ogrenci %}
+    <a class="geri" href="{{ url_for('web.ogrenciler') }}">Bütün öğrenciler</a>
+    <h1>{{ ogrenci.ad }}</h1>
+    <p>No {{ ogrenci.no }}. {% if ist.geciken %}{{ ist.geciken }} ödevin teslim tarihi geçti.{% elif kalan %}{{ kalan }} ödevi teslim bekliyor.{% elif ist.toplam %}Bütün ödevlerini teslim etti.{% else %}Henüz ödevi yok.{% endif %}</p>
+    {% else %}
+    <h1>{% if not ist.toplam %}Ödevleri tek yerden takip et{% elif kalan %}{{ kalan }} ödev teslim bekliyor{% else %}Bütün ödevler teslim edildi{% endif %}</h1>
+    <p>{% if ist.geciken %}{{ ist.geciken }} ödevin teslim tarihi geçti.{% elif kalan %}Geciken ödev yok.{% elif ist.toplam %}Bekleyen iş kalmadı.{% else %}Öğrencileri ekle, ödevlerini ve teslim tarihlerini buradan izle.{% endif %}</p>
+    {% endif %}
+  </div>
+  {% if ist.toplam %}
+  <dl class="sayilar">
+    <div><dt>Yapılacak</dt><dd>{{ ist.yapilacak }}</dd></div>
+    <div><dt>Devam ediyor</dt><dd>{{ ist.devam_eden }}</dd></div>
+    <div><dt>Teslim edildi</dt><dd>{{ ist.tamamlanan }}</dd></div>
+    <div class="{{ 'gec' if ist.geciken }}"><dt>Geciken</dt><dd>{{ ist.geciken }}</dd></div>
+  </dl>
   {% endif %}
 </section>
-{% endif %}
 
+{% if ist.toplam %}
 <form class="filtre" method="get">
-  <input name="arama" placeholder="Başlık veya açıklamada ara" value="{{ filtre.arama or '' }}">
-  <select name="ders">
+  <input type="search" name="arama" aria-label="Ödevlerde ara" placeholder="Başlık veya açıklamada ara" value="{{ filtre.arama or '' }}">
+  {% if not ogrenci %}
+  <select name="ogrenci" aria-label="Öğrenci">
+    <option value="">Tüm öğrenciler</option>
+    {% for g in ogrenciler %}<option value="{{ g.id }}" {% if filtre.ogrenci == g.id|string %}selected{% endif %}>{{ g.ad }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="ders" aria-label="Ders">
     <option value="">Tüm dersler</option>
     {% for d in dersler %}<option {% if filtre.ders == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
   </select>
-  <select name="durum">
+  <select name="durum" aria-label="Durum">
     <option value="">Tüm durumlar</option>
     {% for d in durumlar %}<option {% if filtre.durum == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
   </select>
-  <select name="oncelik">
+  <select name="oncelik" aria-label="Öncelik">
     <option value="">Tüm öncelikler</option>
     {% for o in oncelikler %}<option {% if filtre.oncelik == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
   </select>
-  <button type="submit">Filtrele</button>
-  <a href="{{ url_for('web.index') }}">Temizle</a>
+  <button class="btn" type="submit">Filtrele</button>
+  {% if filtreli %}<a class="temizle" href="{{ request.path }}">Temizle</a>{% endif %}
 </form>
-
-{% if odevler %}
-<table>
-  <thead>
-    <tr><th>Başlık</th><th>Ders</th><th>Teslim</th><th>Öncelik</th><th>Durum</th><th></th></tr>
-  </thead>
-  <tbody>
-  {% for o in odevler %}
-    <tr class="{{ o.uyari or '' }}">
-      <td><strong>{{ o.baslik }}</strong>{% if o.aciklama %}<br><small>{{ o.aciklama }}</small>{% endif %}</td>
-      <td>{{ o.ders }}</td>
-      <td>{{ o.teslim_tarihi }}</td>
-      <td><span class="etiket oncelik-{{ o.oncelik|lower }}">{{ o.oncelik }}</span></td>
-      <td>
-        <form method="post" action="{{ url_for('web.durum', odev_id=o.id) }}">
-          <select name="durum" onchange="this.form.submit()">
-            {% for d in durumlar %}<option {% if o.durum == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
-          </select>
-        </form>
-      </td>
-      <td class="islemler">
-        <a href="{{ url_for('web.duzenle', odev_id=o.id) }}">Düzenle</a>
-        <form method="post" action="{{ url_for('web.sil', odev_id=o.id) }}"
-              onsubmit="return confirm('Bu ödev silinsin mi?')">
-          <button class="link-btn">Sil</button>
-        </form>
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="bos">Gösterilecek ödev yok. <a href="{{ url_for('web.yeni') }}">İlk ödevini ekle</a>.</p>
 {% endif %}
 
+{% for tur, ad, liste in gruplar %}
+<section class="grup {{ tur }}">
+  <h2>{{ ad }} <span>{{ liste|length }}</span></h2>
+  <ul>
+  {% for o in liste %}
+    {% set t = o.teslim_tarihi|tarih_bilgi %}
+    <li class="odev">
+      <time class="gun" datetime="{{ o.teslim_tarihi }}"><b>{{ t.gun }}</b>{{ t.ay }} {{ t.yil }}</time>
+      <div class="bilgi">
+        <h3>{{ o.baslik }}</h3>
+        {% if o.aciklama %}<p>{{ o.aciklama }}</p>{% endif %}
+        <div class="alt">
+          {% if not ogrenci %}{% if o.ogrenci %}<a href="{{ url_for('web.ogrenci_detay', ogrenci_id=o.ogrenci_id) }}">{{ o.ogrenci }}</a>{% else %}<span>Öğrenci atanmadı</span>{% endif %}{% endif %}
+          <span>{{ o.ders }}</span>
+          <span class="oncelik oncelik-{{ o.oncelik|lower }}">{{ o.oncelik }} öncelik</span>
+          {% if tur != 'bitti' %}<span class="kalan">{{ t.kalan }}</span>{% endif %}
+        </div>
+      </div>
+      <form class="durum" method="post" action="{{ url_for('web.durum', odev_id=o.id) }}" aria-label="{{ o.baslik }} durumu">
+        {% for d in durumlar %}<button name="durum" value="{{ d }}" aria-pressed="{{ 'true' if o.durum == d else 'false' }}">{{ d }}</button>{% endfor %}
+      </form>
+      <div class="islemler">
+        <a href="{{ url_for('web.duzenle', odev_id=o.id) }}" aria-label="{{ o.baslik }} ödevini düzenle">Düzenle</a>
+        <form method="post" action="{{ url_for('web.sil', odev_id=o.id) }}" onsubmit="return confirm('Bu ödev silinsin mi?')">
+          <button aria-label="{{ o.baslik }} ödevini sil">Sil</button>
+        </form>
+      </div>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="bos">
+  {% if filtreli %}
+  <p>Bu filtrelere uyan ödev yok.</p><a class="btn" href="{{ request.path }}">Filtreleri temizle</a>
+  {% else %}
+  {% if ogrenciler %}<p>Henüz ödev eklenmedi.</p><a class="btn" href="{{ url_for('web.yeni', ogrenci=ogrenci.id if ogrenci else none) }}">İlk ödevi ekle</a>
+  {% else %}<p>Önce bir öğrenci ekle, sonra ödevlerini gir.</p><a class="btn" href="{{ url_for('web.ogrenci_yeni') }}">Öğrenci ekle</a>{% endif %}
+  {% endif %}
+</div>
+{% endfor %}
 {% endblock %}

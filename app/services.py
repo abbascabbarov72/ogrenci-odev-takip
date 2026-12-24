@@ -1,7 +1,8 @@
-"""İş kuralları: ödev ekleme, güncelleme, listeleme, uyarılar ve istatistikler.
+"""İş kuralları: öğrenci ve ödev ekleme, güncelleme, listeleme, uyarılar ve istatistikler.
 
 Web arayüzü (routes.py) ve REST API (api.py) aynı fonksiyonları kullanır.
 """
+import sqlite3
 from datetime import date, timedelta
 
 from .db import get_db
@@ -22,7 +23,11 @@ def _dogrula(veri):
     oncelik = veri.get("oncelik") or "Orta"
     durum = veri.get("durum") or "Yapılacak"
 
+    ogrenci = ogrenci_getir(veri.get("ogrenci_id"))
+
     hatalar = []
+    if ogrenci is None:
+        hatalar.append("Geçerli bir öğrenci seçilmeli.")
     if not baslik:
         hatalar.append("Başlık boş olamaz.")
     if not ders:
@@ -39,6 +44,7 @@ def _dogrula(veri):
         raise DogrulamaHatasi(" ".join(hatalar))
 
     return {
+        "ogrenci_id": ogrenci["id"],
         "baslik": baslik,
         "ders": ders,
         "aciklama": (veri.get("aciklama") or "").strip(),
@@ -73,15 +79,78 @@ def _sozluk(satir):
     return d
 
 
-# --- F1: Ödev ekleme, düzenleme, silme -------------------------------------
+# --- F1: Öğrenci ve ödev ekleme, düzenleme, silme --------------------------
+
+def _ogrenci_dogrula(veri):
+    ad = " ".join(str(veri.get("ad") or "").split())
+    no = str(veri.get("no") or "").strip()
+    hatalar = []
+    if not ad:
+        hatalar.append("Ad soyad boş olamaz.")
+    if not no.isdigit():
+        hatalar.append("Öğrenci numarası yalnızca rakamlardan oluşmalı.")
+    if hatalar:
+        raise DogrulamaHatasi(" ".join(hatalar))
+    return ad, no
+
+
+def _ogrenci_yaz(sorgu, params):
+    db = get_db()
+    try:
+        cur = db.execute(sorgu, params)
+    except sqlite3.IntegrityError:
+        raise DogrulamaHatasi("Bu numarayla kayıtlı bir öğrenci var.") from None
+    db.commit()
+    return cur
+
+
+def ogrenci_ekle(veri):
+    cur = _ogrenci_yaz("INSERT INTO ogrenci (ad, no) VALUES (?, ?)", _ogrenci_dogrula(veri))
+    return ogrenci_getir(cur.lastrowid)
+
+
+def ogrenci_guncelle(ogrenci_id, veri):
+    if ogrenci_getir(ogrenci_id) is None:
+        return None
+    _ogrenci_yaz("UPDATE ogrenci SET ad = ?, no = ? WHERE id = ?",
+                 (*_ogrenci_dogrula(veri), ogrenci_id))
+    return ogrenci_getir(ogrenci_id)
+
+
+def ogrenci_sil(ogrenci_id):
+    """Öğrenciyi ve ona ait bütün ödevleri siler."""
+    return _ogrenci_yaz("DELETE FROM ogrenci WHERE id = ?", (ogrenci_id,)).rowcount > 0
+
+
+def ogrenci_getir(ogrenci_id):
+    satir = get_db().execute(
+        "SELECT id, ad, no FROM ogrenci WHERE id = ?", (ogrenci_id,)
+    ).fetchone()
+    return dict(satir) if satir else None
+
+
+def ogrencileri_listele():
+    """Öğrencileri ödev özetleriyle birlikte ada göre döndürür."""
+    sonuc = []
+    odevler = odevleri_listele()
+    for satir in get_db().execute("SELECT id, ad, no FROM ogrenci ORDER BY ad, no"):
+        o = dict(satir)
+        kendi = [x for x in odevler if x["ogrenci_id"] == o["id"]]
+        o["toplam"] = len(kendi)
+        o["tamamlanan"] = sum(x["durum"] == "Teslim edildi" for x in kendi)
+        o["geciken"] = sum(x["uyari"] == "gecikti" for x in kendi)
+        o["yuzde"] = round(100 * o["tamamlanan"] / o["toplam"]) if kendi else 0
+        sonuc.append(o)
+    return sonuc
+
 
 def odev_ekle(veri):
     v = _dogrula(veri)
     db = get_db()
     cur = db.execute(
-        "INSERT INTO odev (ders_id, baslik, aciklama, teslim_tarihi, oncelik, durum)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        (_ders_id(v["ders"]), v["baslik"], v["aciklama"],
+        "INSERT INTO odev (ogrenci_id, ders_id, baslik, aciklama, teslim_tarihi, oncelik, durum)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (v["ogrenci_id"], _ders_id(v["ders"]), v["baslik"], v["aciklama"],
          v["teslim_tarihi"], v["oncelik"], v["durum"]),
     )
     db.commit()
@@ -94,9 +163,9 @@ def odev_guncelle(odev_id, veri):
     v = _dogrula(veri)
     db = get_db()
     db.execute(
-        "UPDATE odev SET ders_id=?, baslik=?, aciklama=?, teslim_tarihi=?,"
+        "UPDATE odev SET ogrenci_id=?, ders_id=?, baslik=?, aciklama=?, teslim_tarihi=?,"
         " oncelik=?, durum=? WHERE id=?",
-        (_ders_id(v["ders"]), v["baslik"], v["aciklama"],
+        (v["ogrenci_id"], _ders_id(v["ders"]), v["baslik"], v["aciklama"],
          v["teslim_tarihi"], v["oncelik"], v["durum"], odev_id),
     )
     db.commit()
@@ -112,7 +181,8 @@ def odev_sil(odev_id):
 
 def odev_getir(odev_id):
     satir = get_db().execute(
-        "SELECT o.*, d.ad AS ders FROM odev o JOIN ders d ON d.id = o.ders_id"
+        "SELECT o.*, d.ad AS ders, g.ad AS ogrenci FROM odev o"
+        " JOIN ders d ON d.id = o.ders_id LEFT JOIN ogrenci g ON g.id = o.ogrenci_id"
         " WHERE o.id = ?",
         (odev_id,),
     ).fetchone()
@@ -121,12 +191,16 @@ def odev_getir(odev_id):
 
 # --- F2: Listeleme, filtreleme, arama --------------------------------------
 
-def odevleri_listele(ders=None, durum=None, oncelik=None, arama=None):
+def odevleri_listele(ders=None, durum=None, oncelik=None, arama=None, ogrenci=None):
     sorgu = (
-        "SELECT o.*, d.ad AS ders FROM odev o JOIN ders d ON d.id = o.ders_id"
+        "SELECT o.*, d.ad AS ders, g.ad AS ogrenci FROM odev o"
+        " JOIN ders d ON d.id = o.ders_id LEFT JOIN ogrenci g ON g.id = o.ogrenci_id"
         " WHERE 1=1"
     )
     params = []
+    if ogrenci:
+        sorgu += " AND o.ogrenci_id = ?"
+        params.append(ogrenci)
     if ders:
         sorgu += " AND d.ad = ?"
         params.append(ders)
@@ -170,8 +244,8 @@ def uyarilar():
 
 # --- F5: İstatistikler ------------------------------------------------------
 
-def istatistikler():
-    tum = odevleri_listele()
+def istatistikler(ogrenci=None):
+    tum = odevleri_listele(ogrenci=ogrenci)
     dersler = {}
     for o in tum:
         d = dersler.setdefault(o["ders"], {"toplam": 0, "tamamlanan": 0})

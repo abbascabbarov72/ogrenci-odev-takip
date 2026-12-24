@@ -1,24 +1,33 @@
 {% extends "base.html" %}
 {% block title %}{{ baslik }} - Ödev Takip{% endblock %}
 {% block content %}
-<h1>{{ baslik }}</h1>
 <form class="kart" method="post">
-  <label>Başlık <input name="baslik" required value="{{ odev.baslik or '' }}"></label>
-  <label>Ders <input name="ders" required value="{{ odev.ders or '' }}" placeholder="ör. Bulut ve DevOps"></label>
-  <label>Açıklama <textarea name="aciklama" rows="3">{{ odev.aciklama or '' }}</textarea></label>
+  <h1>{{ baslik }}</h1>
+  <label class="tam">Öğrenci
+    <select name="ogrenci_id" required>
+      <option value="">Öğrenci seç</option>
+      {% for g in ogrenciler %}<option value="{{ g.id }}" {% if odev.ogrenci_id|string == g.id|string %}selected{% endif %}>{{ g.ad }} ({{ g.no }})</option>{% endfor %}
+    </select>
+  </label>
+  <label class="tam">Başlık <input name="baslik" required value="{{ odev.baslik or '' }}"></label>
+  <label>Ders <input name="ders" required list="dersler" value="{{ odev.ders or '' }}" placeholder="ör. Bulut ve DevOps"></label>
+  <datalist id="dersler">{% for d in dersler %}<option value="{{ d }}">{% endfor %}</datalist>
   <label>Teslim tarihi <input type="date" name="teslim_tarihi" required value="{{ odev.teslim_tarihi or '' }}"></label>
-  <label>Öncelik
-    <select name="oncelik">
-      {% for o in oncelikler %}<option {% if (odev.oncelik or 'Orta') == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>Durum
-    <select name="durum">
-      {% for d in durumlar %}<option {% if (odev.durum or 'Yapılacak') == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
-    </select>
-  </label>
-  <div class="butonlar">
-    <button type="submit">Kaydet</button>
+  <label class="tam">Açıklama <textarea name="aciklama" rows="3">{{ odev.aciklama or '' }}</textarea></label>
+  <fieldset>
+    <legend>Öncelik</legend>
+    <div class="secim">
+      {% for o in oncelikler %}<label><input type="radio" name="oncelik" value="{{ o }}" {% if (odev.oncelik or 'Orta') == o %}checked{% endif %}><span>{{ o }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Durum</legend>
+    <div class="secim">
+      {% for d in durumlar %}<label><input type="radio" name="durum" value="{{ d }}" {% if (odev.durum or 'Yapılacak') == d %}checked{% endif %}><span>{{ d }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  <div class="butonlar tam">
+    <button class="btn" type="submit">Kaydet</button>
     <a href="{{ url_for('web.index') }}">İptal</a>
   </div>
 </form>

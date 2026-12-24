@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Ödev Takip{% endblock %}
+{% block content %}
+<form class="kart" method="post">
+  <h1>{{ baslik }}</h1>
+  <label>Ad soyad <input name="ad" required autocomplete="off" value="{{ ogrenci.ad or '' }}"></label>
+  <label>Öğrenci numarası <input name="no" required inputmode="numeric" pattern="[0-9]+" title="Yalnızca rakam" autocomplete="off" value="{{ ogrenci.no or '' }}"></label>
+  <div class="butonlar tam">
+    <button class="btn" type="submit">Kaydet</button>
+    <a href="{{ url_for('web.ogrenciler') }}">İptal</a>
+  </div>
+</form>
+{% endblock %}
