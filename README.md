@@ -78,7 +78,7 @@ pytest -v
 ## DevOps
 
 - **Git:** Her özellik ayrı branch'te geliştirilip Pull Request ile `main`'e birleştirilir.
-- **CI/CD:** `.github/workflows/ci.yml` → testler (pytest, 16 test) + güvenlik taraması → Docker imajı + `/health` kontrolü → Render'a deploy.
+- **CI/CD:** `.github/workflows/ci.yml` → testler (pytest, 17 test) + güvenlik taraması → Docker imajı + `/health` kontrolü → Render'a deploy.
 - **Güvenlik:** CI'daki *Güvenlik taraması* işi her değişiklikte `pip-audit` (bağımlılık açıkları) ve `bandit` (kod analizi) çalıştırır; açık bulunursa pipeline durur. Konteyner root olmayan kullanıcıyla çalışır, `SECRET_KEY` ortam değişkeninden okunur, SQL sorguları parametrelidir, Render HTTPS sağlar.
 - **Kubernetes (bonus):** `k8s/` tanımları CI'da geçici bir kümede kurulur; pod silinince uygulamanın kendini toparladığı ve verinin kaldığı kontrol edilir. Ayrıntı: [k8s/README.md](k8s/README.md)
 - **Cloud (PaaS):** Render Web Service, Docker runtime, Frankfurt bölgesi, ücretsiz plan. Yapılandırma `render.yaml` dosyasında (Infrastructure as Code).

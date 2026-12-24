@@ -10,6 +10,7 @@ from .db import get_db
 ONCELIKLER = ("Düşük", "Orta", "Yüksek")
 DURUMLAR = ("Yapılacak", "Devam ediyor", "Teslim edildi")
 YAKLASAN_GUN = 3
+ALFABE = "abcçdefgğhıijklmnoöpqrsştuüvwxyz"
 
 
 class DogrulamaHatasi(ValueError):
@@ -129,11 +130,16 @@ def ogrenci_getir(ogrenci_id):
     return dict(satir) if satir else None
 
 
+def _tr_sira(ad):
+    """Büyük/küçük harf fark etmeden Türkçe alfabe sırası."""
+    return [ALFABE.find(h) for h in ad.replace("I", "ı").replace("İ", "i").lower()]
+
+
 def ogrencileri_listele():
     """Öğrencileri ödev özetleriyle birlikte ada göre döndürür."""
     sonuc = []
     odevler = odevleri_listele()
-    for satir in get_db().execute("SELECT id, ad, no FROM ogrenci ORDER BY ad, no"):
+    for satir in get_db().execute("SELECT id, ad, no FROM ogrenci ORDER BY no"):
         o = dict(satir)
         kendi = [x for x in odevler if x["ogrenci_id"] == o["id"]]
         o["toplam"] = len(kendi)
@@ -141,7 +147,7 @@ def ogrencileri_listele():
         o["geciken"] = sum(x["uyari"] == "gecikti" for x in kendi)
         o["yuzde"] = round(100 * o["tamamlanan"] / o["toplam"]) if kendi else 0
         sonuc.append(o)
-    return sonuc
+    return sorted(sonuc, key=lambda o: _tr_sira(o["ad"]))
 
 
 def odev_ekle(veri):

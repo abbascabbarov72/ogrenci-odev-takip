@@ -55,6 +55,13 @@ def test_ogrenci_web_formlari(client):
     assert "Henüz öğrenci yok" in client.get("/ogrenciler").get_data(as_text=True)
 
 
+def test_ogrenciler_turkce_siralanir(client):
+    for no, ad in enumerate(["Zeynep", "mehmet", "Çağla", "Cem", "İpek", "Işıl"], start=1):
+        client.post("/api/ogrenciler", json={"ad": ad, "no": str(no)})
+    adlar = [o["ad"] for o in client.get("/api/ogrenciler").get_json()]
+    assert adlar == ["Cem", "Çağla", "Işıl", "İpek", "mehmet", "Zeynep"]
+
+
 def test_eski_veritabani_yukseltilir(tmp_path):
     yol = str(tmp_path / "eski.sqlite")
     db = sqlite3.connect(yol)

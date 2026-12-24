@@ -47,6 +47,20 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 24px 64px; }
 .filtre select { max-width: 180px; }
 .filtre input, .filtre select, .kart input:not([type=radio]), .kart textarea, .kart select { background: var(--kagit); border: 1px solid #a9bcb7; border-radius: 8px; padding: 10px 12px; min-width: 0; }
 
+/* Açılır listeler: yeni tarayıcılarda tam özel görünüm, eskilerde yalnızca özel ok */
+select { appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.filtre select, .kart select { padding-right: 38px; background: var(--kagit) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230e6b68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.filtre select:hover, .kart select:hover { border-color: var(--yesil); }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  ::picker(select) { margin-top: 6px; padding: 6px; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--kagit); box-shadow: 0 12px 32px rgb(15 46 47 / .18); min-width: anchor-size(width); max-height: 320px; }
+  option { display: flex; justify-content: space-between; gap: 20px; padding: 9px 12px; border-radius: 8px; color: var(--yazi); cursor: pointer; }
+  option:hover, option:focus-visible { background: var(--zemin); outline: none; }
+  option:checked { background: var(--yesil-acik); color: var(--yesil); font-weight: 600; }
+  option::checkmark { order: 1; content: "✓"; }
+}
+
 /* Ödev listesi */
 .grup { margin-bottom: 32px; }
 .grup h2 { font-size: 1.125rem; margin-bottom: 12px; }
